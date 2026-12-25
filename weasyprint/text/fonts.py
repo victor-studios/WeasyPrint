@@ -12,7 +12,7 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 from fontTools.ttLib import TTFont, woff2
 
 from ..logger import LOGGER
-from ..urls import fetch
+from ..urls import fetch, shorten_url
 
 from .constants import (  # isort:skip
     CAPS_KEYS, EAST_ASIAN_KEYS, FONTCONFIG_STRETCH, FONTCONFIG_STYLE, FONTCONFIG_WEIGHT,
@@ -170,7 +170,8 @@ class FontConfiguration:
                 with fetch(url_fetcher, url) as response:
                     font = response.read()
             except Exception as exception:
-                LOGGER.debug('Failed to load font at %r (%s)', url, exception)
+                LOGGER.debug(
+                    'Failed to load font at %r (%s)', shorten_url(url), exception)
                 continue
 
             # Store font content.
@@ -187,7 +188,8 @@ class FontConfiguration:
                         woff2.decompress(BytesIO(font), out)
                     font = out.getvalue()
             except Exception as exc:
-                LOGGER.debug('Failed to handle woff font at %r (%s)', url, exc)
+                LOGGER.debug(
+                    'Failed to handle woff font at %r (%s)', shorten_url(url), exc)
                 continue
             font_path.write_bytes(font)
 
@@ -256,7 +258,7 @@ class FontConfiguration:
             if font_added:
                 return pangoft2.pango_fc_font_map_config_changed(
                     ffi.cast('PangoFcFontMap *', self.font_map))
-            LOGGER.debug('Failed to load font at %r', url)
+            LOGGER.debug('Failed to load font at %r', shorten_url(url))
         LOGGER.warning('Font-face %r cannot be loaded', rule_descriptors['font_family'])
 
     def __del__(self):

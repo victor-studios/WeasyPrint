@@ -7,6 +7,7 @@ import pydyf
 from ..formatting_structure import boxes
 from ..layout.absolute import AbsolutePlaceholder
 from ..logger import LOGGER
+from ..urls import shorten_url
 
 
 def add_tags(pdf, document, pdf_version, page_streams):
@@ -215,7 +216,9 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
             element['Alt'] = pydyf.String(alt)
         else:
             source = box.element.attrib.get('src', 'unknown')
-            LOGGER.error('Image "%s" has no required alt description', source)
+            LOGGER.error(
+                'Image "%s" has no required alt description',
+                shorten_url(source.strip()))
     elif tag == 'Table':
         # Use wrapped table as tagged box, and put captions in it.
         if box.is_table_wrapper:

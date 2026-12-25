@@ -28,7 +28,7 @@ from PIL.ImageCms import ImageCmsProfile
 from .. import CSS
 from ..logger import LOGGER, PROGRESS_LOGGER
 from ..text.fonts import FontConfiguration
-from ..urls import URLFetchingError, fetch, url_join
+from ..urls import URLFetchingError, fetch, shorten_url, url_join
 from . import counters, media_queries
 from .computed_values import COMPUTER_FUNCTIONS, PHYSICAL_FUNCTIONS
 from .functions import Function, check_math, check_var
@@ -342,7 +342,9 @@ def find_stylesheets(wrapper_element, device_media_type, url_fetcher, base_url,
                         color_profiles=color_profiles, page_rules=page_rules,
                         layers=layers, _check_mime_type=True)
                 except URLFetchingError as exception:
-                    LOGGER.error('Failed to load stylesheet at %s: %s', href, exception)
+                    LOGGER.error(
+                        'Failed to load stylesheet at %s: %s',
+                        shorten_url(href), exception)
                     LOGGER.debug('Error while loading stylesheet:', exc_info=exception)
 
 
@@ -1616,7 +1618,9 @@ def preprocess_stylesheet(device_media_type, base_url, stylesheet_rules, url_fet
                         color_profiles=color_profiles, matcher=matcher,
                         page_rules=page_rules, layers=layers, layer=new_layer)
                 except URLFetchingError as exception:
-                    LOGGER.error('Failed to load stylesheet at %s : %s', url, exception)
+                    LOGGER.error(
+                        'Failed to load stylesheet at %s : %s',
+                        shorten_url(url), exception)
                     LOGGER.debug('Error while loading stylesheet:', exc_info=exception)
 
         elif rule.type == 'at-rule' and rule.lower_at_keyword == 'media':

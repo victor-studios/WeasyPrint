@@ -59,6 +59,22 @@ def iri_to_uri(url):
     return quote(url, safe=b"/:?#[]@!$&'()*+,;=~%")
 
 
+def shorten_url(url):
+    """Return an URL that can be safely included in logs and error messages.
+
+    The content of ``data:`` URLs can be huge and confidential, it’s replaced by its
+    length. Other URLs are returned unchanged.
+
+    """
+    if url[:5].lower() != 'data:':
+        return url
+    header, comma, data = url.partition(',')
+    if not comma:
+        # Malformed data URL, we don’t know where the content starts.
+        header, data = url[:5], url[5:]
+    return f'{header}{comma}… ({len(data)} characters)' if data else url
+
+
 def path2url(path):
     """Return file URL of `path`.
 
@@ -135,7 +151,7 @@ def get_link(url, base_url):
             try:
                 parsed = urlsplit(uri)
             except ValueError:
-                LOGGER.warning('Malformed URL: %s', uri)
+                LOGGER.warning('Malformed URL: %s', shorten_url(uri))
             else:
                 try:
                     parsed_base = urlsplit(base_url)
@@ -204,7 +220,7 @@ def select_source(guess=None, filename=None, url=None, file_obj=None, string=Non
             if check_css_mime_type and response.content_type != 'text/css':
                 LOGGER.error(
                     'Unsupported stylesheet type %s for %s',
-                    response.content_type, response.url)
+                    response.content_type, shorten_url(response.url))
                 yield StringIO(''), base_url, None, None
             else:
                 if base_url is None:
@@ -289,7 +305,7 @@ class URLFetcher(request.OpenerDirector):
         # Discard URLs with forbidden protocol.
         if self._allowed_protocols is not None:
             if scheme not in self._allowed_protocols:
-                raise ValueError(f'URI uses disallowed protocol: {url}')
+                raise ValueError(f'URI uses disallowed protocol: {shorten_url(url)}')
 
         # Remove query and fragment parts from file URLs.
         # See https://bugs.python.org/issue34702.
@@ -376,7 +392,7 @@ class URLFetcherResponse:
             # This is just cleanup anyway: log but make it non-fatal.
             LOGGER.warning(
                 'Error when closing stream for %s:\n%s',
-                self.url, traceback.format_exc())
+                shorten_url(self.url), traceback.format_exc())
 
     @property
     def path(self):
@@ -418,7 +434,8 @@ def fetch(url_fetcher, url):
         resource = url_fetcher(url)
     except Exception as exception:
         if url_fetcher._fail_on_errors:
-            raise FatalURLFetchingError(f'Error fetching "{url}"') from exception
+            raise FatalURLFetchingError(
+                f'Error fetching "{shorten_url(url)}"') from exception
         raise URLFetchingError(f'{type(exception).__name__}: {exception}')
 
     assert isinstance(resource, URLFetcherResponse), (

@@ -17,7 +17,7 @@ from . import DEFAULT_OPTIONS
 from .layout.percent import percentage
 from .logger import LOGGER
 from .svg import SVG
-from .urls import URLFetchingError, fetch
+from .urls import URLFetchingError, fetch, shorten_url
 
 # Don’t crash when converting truncated images
 ImageFile.LOAD_TRUNCATED_IMAGES = True
@@ -283,7 +283,7 @@ class SVGImage:
                 stream, concrete_width, concrete_height, self._base_url,
                 self._context)
         except BaseException as exception:
-            LOGGER.error('Failed to render SVG image %s', self._base_url)
+            LOGGER.error('Failed to render SVG image %s', shorten_url(self._base_url))
             LOGGER.debug('Error while rendering SVG image:', exc_info=exception)
 
 
@@ -333,7 +333,7 @@ def get_image_from_uri(cache, url_fetcher, options, url, forced_mime_type=None,
                     raise ImageLoadingError from raster_exception
 
     except (URLFetchingError, ImageLoadingError) as exception:
-        LOGGER.error('Failed to load image at %r: %s', url, exception)
+        LOGGER.error('Failed to load image at %r: %s', shorten_url(url), exception)
         LOGGER.debug('Error while loading image:', exc_info=exception)
         image = None
 
